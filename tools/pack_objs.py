@@ -3,7 +3,7 @@
    python pack_objs.py <objdir> <romfs> Room [Room ...]
 For each room: romfs/rooms/<Room>.obj (zlib-wrapped JSON) and <Room>_objs.spr (every clip of every tk2d library the
 room's objects use, named "<guid8>:<clip>"), plus romfs/sfx/<clip>.pcm (22050 Hz mono s16) for audio the FSMs play."""
-import sys, os, json, zlib, struct, subprocess
+import sys, os, json, zlib, struct, subprocess, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hkcommon import metamap, EX
 from build_sprites import SpriteSet
@@ -22,6 +22,25 @@ def audio_names(x, acc):
     elif isinstance(x, list):
         for v in x: audio_names(v, acc)
 
+def place(tmp, out):
+    """A finished conversion renamed to out: 1, or 0 when another room's copy got there first. Rooms packed side by
+    side (build.py --jobs) can convert the same sound at the same moment, into the same bytes. Linux's rename replaces
+    the other copy; Windows' won't rename onto a file, and says access denied for a moment while another rename or a
+    virus scanner has one of them open, so there the first copy stays and this one goes."""
+    for i in range(20):
+        try: os.rename(tmp, out); return 1
+        except FileExistsError: break
+        except PermissionError:
+            if os.path.exists(out): break
+            if i == 19: raise
+            time.sleep(0.25)
+    for i in range(20):
+        try: os.remove(tmp); return 0
+        except FileNotFoundError: return 0
+        except PermissionError:
+            if i == 19: raise
+            time.sleep(0.25)
+
 def convert_audio(names, sfxdir):
     am = {os.path.splitext(f)[0]: f for f in os.listdir(f'{EX}/AudioClip') if f.endswith(('.ogg', '.wav'))}
     os.makedirs(sfxdir, exist_ok=True)      # a fresh romfs has no sfx/ yet: ffmpeg can't create it, and every sound failed
@@ -30,9 +49,9 @@ def convert_audio(names, sfxdir):
         out = f'{sfxdir}/{nm}.pcm'
         if os.path.exists(out) or nm not in am: continue
         src = f'{EX}/AudioClip/{am[nm]}'
-        tmp = f'{out}.{os.getpid()}.tmp'     # rooms packed side by side (build.sh --jobs) can share a sound: write, then rename
-        r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '22050', '-f', 's16le', tmp])
-        if r.returncode == 0: os.replace(tmp, out); n += 1
+        tmp = f'{out}.{os.getpid()}.tmp'     # rooms packed side by side (build.py --jobs) can share a sound: write, then rename
+        r = subprocess.run([os.environ.get('FFMPEG', 'ffmpeg'), '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '22050', '-f', 's16le', tmp])
+        if r.returncode == 0: n += place(tmp, out)
         else:
             if os.path.exists(tmp): os.remove(tmp)
             sys.exit(f'ffmpeg could not convert {src}')

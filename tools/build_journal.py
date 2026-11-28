@@ -104,7 +104,7 @@ def main(romfs):
             ss.write(f'{romfs}/gfx/journal/{convo}.spr', FMT_RGBA4, maxsize=256)
         else: missing.append(('full', pd))
     icons.write(f'{romfs}/gfx/journal_icons.spr', FMT_RGBA4)
-    open(f'{romfs}/text/journal_list.txt', 'w').write('\n'.join(lines) + '\n')
+    open(f'{romfs}/text/journal_list.txt', 'w', newline='\n').write('\n'.join(lines) + '\n')
     print(len(lines), 'entries;', 'missing:', missing)
 
 

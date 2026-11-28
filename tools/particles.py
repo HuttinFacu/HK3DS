@@ -320,7 +320,7 @@ def export(room, out_dir):
         if os.path.exists(f'{out_dir}/{room}{ext}'): os.remove(f'{out_dir}/{room}{ext}')
     if not ems: return 0
     sheet.write(f'{out_dir}/{room}_ptc.spr', FMT_RGBA8, 512)
-    json.dump({'emitters': ems}, open(f'{out_dir}/{room}.ptc', 'w'), separators=(',', ':'))
+    json.dump({'emitters': ems}, open(f'{out_dir}/{room}.ptc', 'w', newline='\n'), separators=(',', ':'))
     return len(ems)
 
 # ---------------- the area particles that follow the camera ----------------
@@ -358,7 +358,7 @@ def export_zones(out_dir):
                     ems.append(e)
         zones[str(zone)] = ems
     sheet.write(f'{out_dir}/_zones_ptc.spr', FMT_RGBA8, 512)
-    json.dump({'zones': zones}, open(f'{out_dir}/_zones.ptc', 'w'), separators=(',', ':'))
+    json.dump({'zones': zones}, open(f'{out_dir}/_zones.ptc', 'w', newline='\n'), separators=(',', ':'))
     return {k: len(v) for k, v in zones.items()}
 
 def zone_table(rooms):
@@ -381,7 +381,7 @@ if __name__ == '__main__':
         print(export_zones(out + '/rooms'))
         zt = zone_table(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'all_rooms.txt')).read().split())
         os.makedirs(out + '/text', exist_ok=True)      # a fresh romfs has no text/ yet (the game data comes later)
-        open(out + '/text/ptczones.txt', 'w').write(''.join(f'{r} {z}\n' for r, z in sorted(zt.items())))
+        open(out + '/text/ptczones.txt', 'w', newline='\n').write(''.join(f'{r} {z}\n' for r, z in sorted(zt.items())))
         print(len(zt), 'rooms in the zone table')
         sys.exit(0)
     out_dir = sys.argv[1]

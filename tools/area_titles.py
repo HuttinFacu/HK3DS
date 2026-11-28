@@ -3,10 +3,11 @@
 One line per controller: room, Area Event, Display Right, Door Trigger, Only On Revisit, Unvisited Pause, Visited Pause,
 Wait for Trigger, trigger box (x0 y0 x1 y1 or '-'). The runtime ports AreaTitleController.cs around these values.
    python area_titles.py <out file> [rooms...]"""
-import sys, os, subprocess
+import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fsm_extract as F
 import build_room as BR
+from hkcommon import files_containing
 X = BR.X
 
 def scan(path, room):
@@ -34,8 +35,7 @@ def scan(path, room):
 
 def main(outp, rooms=None):
     if not rooms:
-        r = subprocess.run(['grep', '-rlE', 'Area Title Controller', '--include=*.unity', BR.EX], capture_output=True, text=True).stdout.split('\n')
-        paths = [(os.path.basename(p)[:-6], p) for p in r if p]
+        paths = [(os.path.basename(p)[:-6], p) for p in files_containing(BR.EX, 'Area Title Controller', ('.unity',))]
     else:
         paths = [(n, BR.scene_path(n)) for n in rooms]
     lines = []
@@ -48,7 +48,7 @@ def main(outp, rooms=None):
             lines.append('\t'.join([room, o['ev'] or '-', str(int(o['right'])), o['door'] or '-', str(int(o['rev'])), '%.2f' % o['up'], '%.2f' % o['vp'],
                                     str(int(o['trig'])), bs]))
             print(lines[-1], flush=True)
-    open(outp, 'w').write('\n'.join(lines) + '\n')
+    open(outp, 'w', newline='\n').write('\n'.join(lines) + '\n')
 
 if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2:])

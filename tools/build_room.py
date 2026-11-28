@@ -385,7 +385,7 @@ def build(room, out_dir, S=16, wanted=None):
         for e in ents:
             fp.write(struct.pack('<BBHffffhh32s32s96s', KIND[e['kind']], e.get('ai', 0), 0, e['x'], e['y'], e['w'], e['h'],
                                  e['hp'], e['geo'], e['name'].encode()[:31], e['target'].encode()[:31], e['extra'].encode()[:95]))
-    json.dump(dict(w=W, h=H, ents=ents, transitions=trans), open(f'{out_dir}/{room}.json', 'w'), indent=1, default=str)
+    json.dump(dict(w=W, h=H, ents=ents, transitions=trans), open(f'{out_dir}/{room}.json', 'w', newline='\n'), indent=1, default=str)
     print(room, W, H, dict(collections.Counter(e['kind'] for e in ents)), 'enemy libs:', list(libkeys), flush=True)
     return trans
 
@@ -410,7 +410,7 @@ if __name__ == '__main__':
         allow = args[args.index('--allow') + 1].split(',') if '--allow' in args else ['Tutorial_', 'Town', 'Crossroads_']
         rooms = bfs(start, maxn, allow)
         print('rooms:', rooms, flush=True)
-        json.dump(rooms, open(f'{out}/rooms.json', 'w'))
+        json.dump(rooms, open(f'{out}/rooms.json', 'w', newline='\n'))
     else:
         rooms = args
     wanted = set(json.load(open(f'{out}/rooms.json'))) if os.path.exists(f'{out}/rooms.json') else set(rooms)

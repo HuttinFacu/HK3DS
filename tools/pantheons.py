@@ -20,4 +20,4 @@ for t in range(1, 6):
     end = re.search(r'customEndScene: (\S+)', a)
     out.append(f'{t} {ach or "-"} {end.group(1) if end else "-"} ' + ' '.join(scenes))
     print(out[-1])
-open(f'{sys.argv[1]}/text/pantheons.txt', 'w').write('\n'.join(out) + '\n')
+open(f'{sys.argv[1]}/text/pantheons.txt', 'w', newline='\n').write('\n'.join(out) + '\n')

@@ -11,4 +11,4 @@ for room in ('GG_Atrium', 'GG_Atrium_Roof'):
         go, tier = int(m.group(1)), m.group(2)
         w = sc.world(sc.go2tr[go])
         out.append(f'{room} {w["x"]:.2f} {tier}')
-open(f'{sys.argv[1]}/text/gg_doors.txt', 'w').write('\n'.join(out) + '\n'); print('\n'.join(out))
+open(f'{sys.argv[1]}/text/gg_doors.txt', 'w', newline='\n').write('\n'.join(out) + '\n'); print('\n'.join(out))

@@ -128,7 +128,8 @@ CIAROMFS := $(ROMFS)
 else
 CIAROMFS := $(LITE)
 endif
-VERSION = $$(sed -n 's/.*HK3DS_VERSION "\(.*\)"/\1/p' source/version.h)
+# (the pattern takes the whole line: in a Windows checkout it ends in \r, which mustn't get into the version)
+VERSION = $$(sed -n 's/.*HK3DS_VERSION "\([^"]*\)".*/\1/p' source/version.h)
 cia: all
 	@bannertool makebanner -i $(BANNER) -a cia/banner.wav -o $(BUILD)/banner.bnr
 	@bannertool makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" -p "$(APP_AUTHOR)" -i $(ICON) -o $(BUILD)/icon.icn

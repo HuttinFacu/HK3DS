@@ -39,7 +39,7 @@ def pick(chans):
 
 def encode(srcs, out):
     if os.path.exists(out): return False
-    cmd = ['ffmpeg', '-v', 'error', '-y']
+    cmd = [os.environ.get('FFMPEG', 'ffmpeg'), '-v', 'error', '-y']      # FFMPEG: the one tools/build.py found
     for s in srcs: cmd += ['-i', s]
     if len(srcs) > 1: cmd += ['-filter_complex', f'amix=inputs={len(srcs)}:normalize=0:duration=longest']
     cmd += ['-ar', '32000', '-ac', '2', '-c:a', 'libvorbis', '-q:a', '2', out]

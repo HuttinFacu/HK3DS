@@ -10,5 +10,5 @@ for r in open(sys.argv[2]).read().split():
     if not p: continue
     m = re.search(r'^  darknessLevel: (-?\d+)', open(p, errors='ignore').read(), re.M)
     if m and int(m.group(1)) != 0: out.append(f'{r} {m.group(1)}')
-open(f'{sys.argv[1]}/text/darkness.txt', 'w').write('\n'.join(out) + '\n')
+open(f'{sys.argv[1]}/text/darkness.txt', 'w', newline='\n').write('\n'.join(out) + '\n')
 print(len(out), 'dark scenes')

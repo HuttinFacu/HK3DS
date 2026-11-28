@@ -511,7 +511,7 @@ def export_room(room, out, force=()):
         roots = [q for q in roots if not any(doc_is_ancestor(doc, f, q) for f in force)] + [f for f in force if f not in roots]
     tree = ex.export_tree(doc, roots)
     ur = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'uoroots'); os.makedirs(ur, exist_ok=True)
-    open(f'{ur}/{room}.txt', 'w').write(''.join(doc.P.path(r) + '\n' for r in roots))
+    open(f'{ur}/{room}.txt', 'w', newline='\n').write(''.join(doc.P.path(r) + '\n' for r in roots))
     # roots' world transforms (their parents are scene folders)
     sc = BR.X.Scene(BR.X.load_scene(path))
     k = 0
@@ -558,7 +558,7 @@ def export_room(room, out, force=()):
     if add and not additive:
         print(room, 'adding looked-up objects:', sorted(str(doc.go[g]['m_Name']) for g in add))
         return export_room(room, out, tuple(force) + tuple(sorted(add)))
-    json.dump(tree, open(f'{out}/{room}.obj.json', 'w'), separators=(',', ':'))
+    json.dump(tree, open(f'{out}/{room}.obj.json', 'w', newline='\n'), separators=(',', ':'))
     nobj = len(tree['objects']); nf = len(tree['fsms']); npf = sum(1 for v in tree['prefabs'].values() if v)
     print(room, 'roots', len(roots), 'objects', nobj, 'fsms', nf, 'prefabs', npf, 'libs', len(tree['libs']), 'audio', len(ex.audio))
     return tree

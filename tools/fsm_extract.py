@@ -188,18 +188,25 @@ def decode_actions(ad, P):
 
 _TEMPLATES = None
 _TEMPLATE_FSM = {}
+def _template_path(p):
+    """A template asset in this machine's export (HKDATA). fsm_templates.json (make_lookups.py's in HKDATA/lookups, else
+    tools/data's) lists them relative to the export's ex/ folder; older copies had the absolute paths of the machine that
+    made the list (/home/<user>/hkdata/ex/...), which exist nowhere else: those are taken from their ex/ on."""
+    if os.path.isabs(p) and os.path.exists(p): return p
+    p = p.replace('\\', '/')
+    if '/ex/' in p: p = p.rsplit('/ex/', 1)[1]
+    return os.path.join(os.environ.get('HKDATA', 'hkdata'), 'ex', *p.split('/'))
+
 def template_fsm(guid):
     """The FSM of a PlayMaker template asset (fsm_templates.json maps the guid: fsm_templates.py, make_lookups.py)."""
     global _TEMPLATES
     if _TEMPLATES is None:
         from hkcommon import lookup_path
         tp = lookup_path('fsm_templates.json')
-        _TEMPLATES = json.load(open(tp)) if os.path.exists(tp) else {}
+        _TEMPLATES = json.load(open(tp, encoding='utf-8')) if os.path.exists(tp) else {}
     path = _TEMPLATES.get(guid)
     if not path: return None, None
-    from hkcommon import EX
-    if not os.path.isabs(path): path = os.path.join(EX, path)                # paths are relative to the export's ex/
-    elif not os.path.exists(path) and '/ex/' in path: path = os.path.join(EX, path.split('/ex/', 1)[1])
+    path = _template_path(path)                 # paths are relative to the export's ex/ (older lists: absolute)
     if not os.path.exists(path): return None, None
     if path not in _TEMPLATE_FSM:
         objs = load_objs(path)

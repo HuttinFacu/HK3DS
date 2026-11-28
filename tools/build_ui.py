@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Title screen background, menu pointer animation, Team Cherry logo and bitmap fonts."""
-import sys, os
+import sys, os, tempfile
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 sys.path.insert(0, os.path.dirname(__file__))
 from hkcommon import *
@@ -21,7 +21,7 @@ def sprite_by_name(name):
 def build_ui(out):
     s = SpriteSet(1.0)
     bg, S = RV.render_view(f'{EX}/Scenes/Menu_Title.unity', 14.6, 8.4, exclude_names=('black_solid', 'spatter'))
-    bg.save(os.path.join(os.path.dirname(out), '..', '..', 'docs_title_preview.png') if False else '/tmp/title_bg.png')
+    bg.save(os.path.join(tempfile.gettempdir(), 'title_bg.png'))      # a preview of the title background (/tmp on Linux)
     s.add_named('title_bg', bg, 0, 0)
     frames = []
     from build_sprites import XD, hd_fit

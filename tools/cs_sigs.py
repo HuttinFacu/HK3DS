@@ -18,7 +18,7 @@ def classes():
     return out
 if __name__ == '__main__':
     c = classes()
-    json.dump(c, open(os.path.join(os.path.dirname(__file__), 'data', 'cs_sigs.json'), 'w'))
+    json.dump(c, open(os.path.join(os.path.dirname(__file__), 'data', 'cs_sigs.json'), 'w', newline='\n'))
     print(len(c), 'classes'); print(c.get('HealthManager', {}).get('fields', [])[:20]); print(c.get('Walker'))
 
 def identify(keys, sigs, cache={}):

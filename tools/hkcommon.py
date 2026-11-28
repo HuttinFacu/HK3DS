@@ -61,3 +61,23 @@ def texture_path(guid):
 def f(v):
     try: return float(v)
     except: return 0.0
+
+def files_containing(root, text, exts):
+    """the files under root whose names end in one of exts (a tuple) that contain text: grep -rl --include, in Python
+    so it runs the same on Windows. Each file is read in pieces, up to its first match."""
+    needle, out = text.encode('utf-8'), []
+    keep = len(needle) - 1
+    for d, _, names in os.walk(root):
+        for name in names:
+            if not name.endswith(exts): continue
+            p = os.path.join(d, name)
+            with open(p, 'rb') as fp:
+                tail = b''
+                while True:
+                    chunk = fp.read(1 << 20)
+                    if not chunk: break
+                    buf = tail + chunk
+                    if needle in buf:
+                        out.append(p); break
+                    tail = buf[-keep:] if keep else b''
+    return out

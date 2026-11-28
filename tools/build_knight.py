@@ -19,7 +19,7 @@ def main(out):
     tree['libs'] = {g: sorted(c) for g, c in ex.libs.items()}
     tree['sprites'] = sorted(ex.sprites)
     tree['room'] = '_Knight'
-    json.dump(tree, open(f'{out}/_Knight.obj.json', 'w'), separators=(',', ':'))
+    json.dump(tree, open(f'{out}/_Knight.obj.json', 'w', newline='\n'), separators=(',', ':'))
     print('objects', len(tree['objects']), 'fsms', len(tree['fsms']), 'prefabs', sum(1 for v in tree['prefabs'].values() if v),
           'libs', len(tree['libs']), 'sprites', len(tree['sprites']))
 

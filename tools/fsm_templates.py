@@ -2,12 +2,12 @@
 """PlayMaker FSM templates: PlayMakerFSM components with fsmTemplate run the template asset's states and actions with
 their own variable values. The template assets (MonoBehaviour/*.asset) have no .meta, so their guids are matched here
 from how the scenes use them: the component's variable names must equal the template's, then the name decides.
-   python fsm_templates.py   -> $HKDATA/lookups/fsm_templates.json {guid: asset path in the export's ex/}
+   python fsm_templates.py   -> $HKDATA/lookups/fsm_templates.json {guid: asset path in the export's ex/, with /}
 (make_lookups.py runs it; the guids are this export's own, issue #6)"""
-import sys, os, re, json, glob, subprocess, collections
+import sys, os, re, json, glob, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fsm_extract as F
-from hkcommon import EX, LOOKUPS
+from hkcommon import EX, LOOKUPS, files_containing
 
 KINDS = ('floatVariables', 'intVariables', 'boolVariables', 'stringVariables', 'vector2Variables', 'vector3Variables',
          'colorVariables', 'rectVariables', 'quaternionVariables', 'gameObjectVariables', 'objectVariables', 'materialVariables',
@@ -26,7 +26,7 @@ def main():
     bysig = collections.defaultdict(list)
     for p, (n, s) in assets.items(): bysig[s].append(p)
     uses = collections.defaultdict(collections.Counter)    # guid -> Counter((component fsm name, sig))
-    files = subprocess.run(['grep', '-rl', 'fsmTemplate: {fileID: 11400000', '--include=*.unity', '--include=*.prefab', EX], capture_output=True, text=True).stdout.split('\n')
+    files = files_containing(EX, 'fsmTemplate: {fileID: 11400000', ('.unity', '.prefab'))
     for f in files:
         if not f: continue
         try: objs = F.load_objs(f)
@@ -48,10 +48,11 @@ def main():
             pool = cands or list(assets)
             for p in pool:
                 if assets[p][0] in names: pick = p; break
-        if pick: out[g] = os.path.relpath(pick, EX)
+        # relative to ex/, with / on Windows too (fsm_extract.template_fsm finds it in this machine's export)
+        if pick: out[g] = os.path.relpath(pick, EX).replace(os.sep, '/')
         else: print('unmatched', g, cnt.most_common(2), len(cands))
     os.makedirs(LOOKUPS, exist_ok=True)
-    json.dump(out, open(os.path.join(LOOKUPS, 'fsm_templates.json'), 'w'), indent=1, sort_keys=True)
+    json.dump(out, open(os.path.join(LOOKUPS, 'fsm_templates.json'), 'w', newline='\n'), indent=1, sort_keys=True)
     print(len(out), 'of', len(uses), 'templates matched')
     return len(out), len(uses)
 

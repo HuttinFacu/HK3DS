@@ -127,7 +127,7 @@ def main(romfs):
                 if pin: lines.append(pin)
     os.makedirs(f'{romfs}/gfx', exist_ok=True)
     ss.write(f'{romfs}/gfx/map.spr', FMT_RGBA4, 1024)
-    open(f'{romfs}/text/map.txt', 'w').write('\n'.join(lines) + '\n')
+    open(f'{romfs}/text/map.txt', 'w', newline='\n').write('\n'.join(lines) + '\n')
     print(len(lines), 'map lines')
 
 if __name__ == '__main__':

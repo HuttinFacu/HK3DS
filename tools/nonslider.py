@@ -28,7 +28,7 @@ def main(romfs, lst):
                     (x0, y0), (x1, y1) = pth[i], pth[(i + 1) % n]
                     if abs(x1 - x0) < 0.3:          # wall segments
                         out.append(f'{r} {min(x0,x1)-0.05:.2f} {min(y0,y1):.2f} {max(x0,x1)+0.05:.2f} {max(y0,y1):.2f}')
-    open(f'{romfs}/text/nonslider.txt', 'w').write('\n'.join(out) + '\n')
+    open(f'{romfs}/text/nonslider.txt', 'w', newline='\n').write('\n'.join(out) + '\n')
     print(len(out), 'non-slider wall segments')
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2])

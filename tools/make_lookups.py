@@ -188,13 +188,13 @@ def main():
     nt, nu = fsm_templates.main()
     if nt < 0.8 * nu: note(f'FSM templates: only {nt} of {nu} matched', True)
     mus, atm = music(), atmos()
-    json.dump({'music': mus, 'atmos': atm}, open(f'{LOOKUPS}/audio_map.json', 'w'), indent=1, sort_keys=True)
-    open(f'{LOOKUPS}/music_cues.txt', 'w').write(''.join(f'{g}\t{n}\n' for g, n in sorted(mus.items())))
+    json.dump({'music': mus, 'atmos': atm}, open(f'{LOOKUPS}/audio_map.json', 'w', newline='\n'), indent=1, sort_keys=True)
+    open(f'{LOOKUPS}/music_cues.txt', 'w', newline='\n').write(''.join(f'{g}\t{n}\n' for g, n in sorted(mus.items())))
     ids = {'lit_shaders': lit_shaders(), 'additive_materials': additive_materials(),
            'vignette': sprite_named('vignette_large_v01'), 'herolight': herolight(), 'trajan_fonts': trajan_fonts()}
     if not ids['vignette']: note('vignette_large_v01: no such sprite in ex/Sprite', True)
     if not ids['herolight']: note('the HeroLight sprite (haze2): not found', True)
-    json.dump(ids, open(f'{LOOKUPS}/export_ids.json', 'w'), indent=1, sort_keys=True)
+    json.dump(ids, open(f'{LOOKUPS}/export_ids.json', 'w', newline='\n'), indent=1, sort_keys=True)
     print(f'written to {LOOKUPS}')
     if problems:
         print(f'\n{len(problems)} warning(s):'); [print('  ' + p) for p in problems]

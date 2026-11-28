@@ -130,7 +130,7 @@ def main():
         open(sys.argv[3], 'wb').write(n.code())
         open(sys.argv[4], 'wb').write(n.exheader())
     elif cmd == 'romfs':
-        with open(sys.argv[3], 'w') as o:
+        with open(sys.argv[3], 'w', newline='\n') as o:
             for p, off, size in sorted(n.romfs_files()):
                 h = hashlib.sha1(); left = size; n.f.seek(n.base + off)
                 while left:

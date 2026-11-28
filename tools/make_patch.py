@@ -19,6 +19,17 @@ import hashlib, os, re, shutil, subprocess, sys, tempfile, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOP = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import ctrfile
+import hkplatform
+
+
+def tool(name):
+    """makerom, arm-none-eabi-readelf: on the PATH or in devkitPro's folders (Linux or Windows)"""
+    return hkplatform.find(name, hkplatform.devkitpro()) or name
+
+
+def rel(p, root):
+    """p's path under root as the game names data files (romfs:/rooms/x.lyr): with /, on Windows too"""
+    return os.path.relpath(p, root).replace(os.sep, '/')
 
 EDITIONS = (('std', 'hk3ds', 'cia/hk3ds.rsf', 'romfs'), ('hd', 'hk3ds_hd', 'cia/hk3ds_hd.rsf', 'romfs_hd'))
 SKIP = {'text/version.txt'}      # describes the CIA's own data
@@ -33,11 +44,11 @@ def build_code(target, rsf, tmp):
     """code.bin + exheader.bin of the current ELF, made with the CIA's rsf (a dummy romfs: the exheader doesn't
     depend on it)"""
     dummy = f'{tmp}/romfs_{target}'; os.makedirs(dummy, exist_ok=True)
-    open(f'{dummy}/x', 'w').write('x')
+    open(f'{dummy}/x', 'w', newline='\n').write('x')
     r = re.sub(r'(?m)^(\s*RootPath\s*:\s*).*$', lambda m: m.group(1) + dummy, open(f'{TOP}/{rsf}').read())
-    open(f'{tmp}/{target}.rsf', 'w').write(r)
+    open(f'{tmp}/{target}.rsf', 'w', newline='\n').write(r)
     cxi = f'{tmp}/{target}.cxi'
-    subprocess.run(['makerom', '-f', 'cxi', '-o', cxi, '-elf', f'{TOP}/{target}.elf', '-rsf', f'{tmp}/{target}.rsf',
+    subprocess.run([tool('makerom'), '-f', 'cxi', '-o', cxi, '-elf', f'{TOP}/{target}.elf', '-rsf', f'{tmp}/{target}.rsf',
                     '-exefslogo', '-target', 't'], check=True, cwd=TOP)
     n = ctrfile.NCCH(cxi)
     return n.tid, n.code(), n.exheader()
@@ -45,7 +56,7 @@ def build_code(target, rsf, tmp):
 
 def check_code(code, elf):
     """the code.bin must be the ELF's segments, laid out as makerom does"""
-    out = subprocess.run([os.environ.get('READELF', '/opt/devkitpro/devkitARM/bin/arm-none-eabi-readelf'), '-lW', elf],
+    out = subprocess.run([os.environ.get('READELF') or tool('arm-none-eabi-readelf'), '-lW', elf],
                          capture_output=True, text=True, check=True).stdout
     raw = open(elf, 'rb').read(); base = None
     for l in out.splitlines():
@@ -63,7 +74,7 @@ def changed_files(base_list, root):
     out, removed = [], [p for p in base if not os.path.exists(f'{root}/{p}')]
     for d, _, fs in os.walk(root):
         for f in fs:
-            p = os.path.relpath(os.path.join(d, f), root)
+            p = rel(os.path.join(d, f), root)
             if p in SKIP: continue
             if base.get(p) != hashlib.sha1(open(os.path.join(root, p), 'rb').read()).hexdigest(): out.append(p)
     return sorted(out), removed
@@ -95,11 +106,11 @@ def record_base(base_dir):
         rows = []
         for d, _, fs in os.walk(f'{TOP}/{root}'):
             for f in fs:
-                p = os.path.join(d, f); rel = os.path.relpath(p, f'{TOP}/{root}')
-                b = open(p, 'rb').read(); rows.append(f'{hashlib.sha1(b).hexdigest()} {len(b)} {rel}')
-        open(f'{base_dir}/{ed}.txt', 'w').write('\n'.join(sorted(rows, key=lambda r: r.split(' ', 2)[2])) + '\n')
+                p = os.path.join(d, f)
+                b = open(p, 'rb').read(); rows.append(f'{hashlib.sha1(b).hexdigest()} {len(b)} {rel(p, f"{TOP}/{root}")}')
+        open(f'{base_dir}/{ed}.txt', 'w', newline='\n').write('\n'.join(sorted(rows, key=lambda r: r.split(' ', 2)[2])) + '\n')
         print(f'{ed}: {len(rows)} files')
-    open(f'{base_dir}/version.txt', 'w').write(version() + '\n')
+    open(f'{base_dir}/version.txt', 'w', newline='\n').write(version() + '\n')
 
 
 def is_v11(v):
@@ -142,9 +153,9 @@ def main_v11(base_dir, out_dir, ver, base_ver):
             os.makedirs(os.path.dirname(f'{pd}/{p}'), exist_ok=True); shutil.copyfile(f'{TOP}/{root}/{p}', f'{pd}/{p}')
         sizes = {l.split()[2]: int(l.split()[1]) for l in open(f'{base_dir}/{ed}.txt') if len(l.split()) == 3}
         base_lines = ''.join(f'BASE {p} {sizes[p]}\n' for p in BASE_CHECK if p in sizes)
-        open(f'{pd}/files.txt', 'w').write(f'HKPATCH {ver}\n' + base_lines + ''.join(p + '\n' for p in files))
+        open(f'{pd}/files.txt', 'w', newline='\n').write(f'HKPATCH {ver}\n' + base_lines + ''.join(p + '\n' for p in files))
         edition = NAMES[ed][0]; head = f'HK3DS {edition} update v{ver}'
-        open(f'{stage}/README_UPDATE.txt', 'w').write(UPDATE_README.format(edition=edition, line='=' * len(head), ver=ver,
+        open(f'{stage}/README_UPDATE.txt', 'w', newline='\n').write(UPDATE_README.format(edition=edition, line='=' * len(head), ver=ver,
             base=base_ver, datafile=DATAFILES[ed], cia=f'{target}.cia', tdsx=f'{target}.3dsx', n=len(files)))
         z = f'{out_dir}/hk3ds_update_v{ver}_{ed}.zip'
         with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zf:
@@ -175,10 +186,10 @@ def main(base_dir, out_dir):
             # version's data is installed (the code would read room art in the wrong format)
             sizes = {l.split()[2]: int(l.split()[1]) for l in open(f'{base_dir}/{ed}.txt') if len(l.split()) == 3}
             base_lines = ''.join(f'BASE {p} {sizes[p]}\n' for p in BASE_CHECK if p in sizes)
-            open(f'{pd}/files.txt', 'w').write(f'HKPATCH {ver}\n' + base_lines + ''.join(p + '\n' for p in files))
+            open(f'{pd}/files.txt', 'w', newline='\n').write(f'HKPATCH {ver}\n' + base_lines + ''.join(p + '\n' for p in files))
             edition, cia, title = NAMES[ed]
             head = f'HK3DS {edition} patch v{ver}'
-            open(f'{stage}/README_PATCH.txt', 'w').write(README.format(edition=edition, line='=' * len(head), ver=ver, base=base_ver,
+            open(f'{stage}/README_PATCH.txt', 'w', newline='\n').write(README.format(edition=edition, line='=' * len(head), ver=ver, base=base_ver,
                                                                      cia=cia, title=title, tid=f'{tid:016X}', n=len(files)))
             z = f'{out_dir}/hk3ds_patch_v{ver}_{ed}.zip'
             with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zf:

@@ -194,7 +194,7 @@ def export(room, out_dir):
         gi += 1
     if not ss.frames: return 0
     ss.write(f'{out_dir}/{room}_msk.spr')
-    open(f'{out_dir}/{room}.msk', 'w').write('M %.1f\n' % MS + '\n'.join(lines) + '\n')
+    open(f'{out_dir}/{room}.msk', 'w', newline='\n').write('M %.1f\n' % MS + '\n'.join(lines) + '\n')
     return gi
 
 if __name__ == '__main__':

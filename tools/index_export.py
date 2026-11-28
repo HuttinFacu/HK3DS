@@ -21,12 +21,12 @@ def main(out):
     spr, tex, t2s = {}, {}, {}
     for meta in glob.glob(f'{EX}/Texture2D/*.png.meta'):
         g = guid_of(meta)
-        if g: tex[g] = os.path.relpath(meta[:-5], EX)
+        if g: tex[g] = os.path.relpath(meta[:-5], EX).replace(os.sep, '/')      # 'Texture2D/<name>.png', on Windows too
     for meta in glob.glob(f'{EX}/Sprite/*.asset.meta'):
         g = guid_of(meta)
         if not g: continue
         path = meta[:-5]
-        spr[g] = os.path.relpath(path, EX)
+        spr[g] = os.path.relpath(path, EX).replace(os.sep, '/')
         s = open(path, errors='replace').read()
         name = re.search(r'^\s*m_Name:[ \t]*(.*)$', s, re.M)
         rect = re.search(r'm_Rect:\s*\n\s*serializedVersion: \d+\s*\n\s*x: ([-0-9.e]+)\s*\n\s*y: ([-0-9.e]+)\s*\n\s*width: ([-0-9.e]+)\s*\n\s*height: ([-0-9.e]+)', s)

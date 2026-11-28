@@ -41,6 +41,6 @@ if __name__ == '__main__':
         zs = zones(p)
         bp = BR.scene_path(room + '_boss')
         if bp: zs += zones(bp)
-        with open(f'{out_dir}/{room}.cam', 'w') as fp:
+        with open(f'{out_dir}/{room}.cam', 'w', newline='\n') as fp:
             for z in zs: fp.write('L ' + ' '.join('%.3f' % x if isinstance(x, float) else str(x) for x in z) + '\n')
         print(room, len(zs), 'lock zones')

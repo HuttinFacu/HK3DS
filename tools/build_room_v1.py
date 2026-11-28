@@ -98,7 +98,7 @@ def build(room, out_dir, S=16):
         for e in ents:
             fp.write(struct.pack('<BBHffffhh32s32s', KIND[e['kind']], 0, 0, e['x'], e['y'], e['w'], e['h'],
                                  e['hp'], e['geo'], e['name'].encode()[:31], e['target'].encode()[:31]))
-    json.dump(dict(w=W, h=H, ents=ents), open(f'{out_dir}/{room}.json', 'w'), indent=1)
+    json.dump(dict(w=W, h=H, ents=ents), open(f'{out_dir}/{room}.json', 'w', newline='\n'), indent=1)
     from collections import Counter
     print(room, W, H, dict(Counter(e['kind'] for e in ents)))
 

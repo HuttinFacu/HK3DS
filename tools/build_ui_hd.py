@@ -3,7 +3,7 @@
 Builds <romfs_hd>/gfx/font_menu.spr, font_big.spr, font_text.spr, hud.spr, dialog.spr and ui.spr at twice the texels across
 (HK_XD=2), in the standard sheets' formats, and checks each has the standard sheet's animation and image names.
 romfs_hd starts as hard links to romfs, so each old file is removed before writing (never write through a link)."""
-import os, sys, zlib, struct
+import os, sys, zlib, struct, shutil
 os.environ['HK_XD'] = '2'
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_ui as U
@@ -30,8 +30,11 @@ def main(src, dst):
         a0, n0 = sheet_names(f'{src}/gfx/{name}'); a1, n1 = sheet_names(out)
         miss = (a0 - a1) | (n0 - n1)
         print(name, 'HD', os.path.getsize(out) // 1024, 'KB', 'MISSING %s' % sorted(miss)[:5] if miss else 'all names')
-        if miss:      # keep the standard sheet
-            os.remove(out); os.link(f'{src}/gfx/{name}', out); bad.append(name)
+        if miss:      # keep the standard sheet (a hard link to it; a copy on a drive without hard links)
+            os.remove(out)
+            try: os.link(f'{src}/gfx/{name}', out)
+            except OSError: shutil.copyfile(f'{src}/gfx/{name}', out)
+            bad.append(name)
     return bad
 
 if __name__ == '__main__':

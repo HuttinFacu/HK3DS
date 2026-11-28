@@ -248,7 +248,7 @@ typedef struct {{ EntKind kind; float x, y, w, h; const char* name; }} RoomEnt;
 #define {R}_ENT_COUNT {len(ents)}
 extern const RoomEnt {r}_ents[{R}_ENT_COUNT];
 """
-    open(os.path.join(out_dir, f"{r}_level.h"), "w").write(h)
+    open(os.path.join(out_dir, f"{r}_level.h"), "w", newline='\n').write(h)
     rows = []
     for y in range(H):
         bs = []
@@ -270,7 +270,7 @@ const RoomEnt {r}_ents[{R}_ENT_COUNT] = {{
 {chr(10).join(el)}
 }};
 """
-    open(os.path.join(out_dir, f"{r}_level.c"), "w").write(c)
+    open(os.path.join(out_dir, f"{r}_level.c"), "w", newline='\n').write(c)
 
 def write_preview(out_dir, room, W, H, grid, ents, S=8):
     try:
@@ -307,7 +307,7 @@ def main():
     cols = colliders(sc)
     ents = classify(sc, cols)
     json.dump(dict(room=room, width=W, height=H, solid_rows_bottom_up=["".join("#" if c else "." for c in row) for row in grid],
-                   entities=ents), open(os.path.join(out_dir, f"{room.lower()}.json"), "w"), indent=1)
+                   entities=ents), open(os.path.join(out_dir, f"{room.lower()}.json"), "w", newline='\n'), indent=1)
     write_c(out_dir, room, W, H, grid, ents)
     write_preview(out_dir, room, W, H, grid, ents)
     from collections import Counter

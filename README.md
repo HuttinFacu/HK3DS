@@ -42,19 +42,21 @@ Controls: **B** jump · **Y** nail (Up/Down to aim, hold for nail arts) · **A**
 
 The build converts your own copy of Hollow Knight into the port's data, then compiles the game. It's one command, but
 the first build takes a long time: it converts all 480 scenes, which takes hours (most of a day on a slow PC; `--jobs`
-below converts several rooms at once). It needs about 15 GB of free disk space. It's tested on Linux (Ubuntu 24.04);
-on Windows, use WSL.
+below converts several rooms at once). It needs about 15 GB of free disk space. It runs on Linux (tested on Ubuntu
+24.04) and on Windows: `tools/build.py` sees which system it's on and uses that system's tools. **On Windows, follow
+[BUILD_WINDOWS.md](BUILD_WINDOWS.md)**, which goes through every step there; the rest of this section is for Linux.
 
 ### 1. Install the tools
 On Ubuntu or Debian (or Ubuntu in WSL on Windows):
 ```
 sudo apt update
-sudo apt install git python3 python3-numpy python3-pil python3-yaml python3-cryptography ffmpeg
+sudo apt install git make python3 python3-numpy python3-pil python3-yaml python3-cryptography ffmpeg
 ```
 (On a new WSL install, `apt install` says *Unable to locate package* until `sudo apt update` has run. Use the apt
 ffmpeg, not the snap one: the snap version isn't found by the build in WSL and can't read the Windows drives.)
-Then **devkitPro**, which compiles 3DS programs. Install it in the same Linux (or WSL) terminal you build in: the
-Windows installer and its MSYS window are separate, and the build doesn't see them.
+Then **devkitPro**, which compiles 3DS programs. Install it in the same Linux (or WSL) terminal you build in: a build
+in WSL doesn't see devkitPro's Windows installer or its MSYS window (those are for building on Windows itself, see
+[BUILD_WINDOWS.md](BUILD_WINDOWS.md)).
 ```
 wget https://apt.devkitpro.org/install-devkitpro-pacman
 chmod +x ./install-devkitpro-pacman
@@ -67,13 +69,15 @@ and open a new terminal (that sets `DEVKITPRO` and `DEVKITARM`). `dkp-pacman` on
 
 For the `.cia` (the installable version) you also need **makerom**
 ([Project_CTR releases](https://github.com/3DSGuy/Project_CTR/releases)) and **bannertool**
-([bannertool](https://github.com/Steveice10/bannertool)). Put both programs in `/opt/devkitpro/tools/bin/` (or anywhere
-on your `PATH`). Without them you still get the `.3dsx`, which runs from the Homebrew Launcher.
+([3ds-bannertool releases](https://github.com/carstene1ns/3ds-bannertool/releases)). Put both programs in
+`/opt/devkitpro/tools/bin/` (or anywhere on your `PATH`) and make them executable, e.g.
+`sudo install -m 755 makerom /opt/devkitpro/tools/bin/`. Without them you still get the `.3dsx`, which runs from the
+Homebrew Launcher.
 When it's done, the build lists the files and where each one goes on your SD card.
 
 ### 2. Export the game
 You need Hollow Knight for PC (Steam or GOG) and [AssetRipper](https://github.com/AssetRipper/AssetRipper/releases).
-1. Start AssetRipper, choose **File → Open Folder** and pick the game's `Hollow Knight_Data` folder (inside the game's
+1. Start AssetRipper, choose **File → Open Folder** and pick the game's `hollow_knight_Data` folder (inside the game's
    install folder). Wait until it has loaded everything.
 2. **Export → Export All Files**, pick an empty folder, and choose **Export Unity Project**. This takes a while.
 3. **Export → Export All Files** again, pick another empty folder, and choose **Export Primary Content**.
@@ -91,16 +95,17 @@ If you keep `hkdata` somewhere else, tell the build where: `export HKDATA=/path/
 ### 3. Build
 From the repository folder:
 ```
-tools/build.sh --check     # optional: checks the tools and the export folder, and says what's missing
-tools/build.sh             # the standard version: hk3ds_std.romfs (the game data), hk3ds.3dsx and hk3ds.cia
-tools/build.sh --hd        # the standard version and the HD one (hk3ds_hd.romfs, hk3ds_hd.cia: New 3DS family)
-tools/build.sh --jobs 4    # converts 4 rooms at once: much faster with several CPU cores (1-2 GB of memory each)
+python3 tools/build.py --check     # optional: checks the tools and the export folder, and says what's missing
+python3 tools/build.py             # the standard version: hk3ds_std.romfs (the game data), hk3ds.3dsx and hk3ds.cia
+python3 tools/build.py --hd        # the standard version and the HD one (hk3ds_hd.romfs, hk3ds_hd.cia: New 3DS family)
+python3 tools/build.py --jobs 4    # converts 4 rooms at once: much faster with several CPU cores (1-2 GB of memory each)
 ```
+(`bash tools/build.sh` takes the same options and runs the same build.)
 It checks everything it needs first and tells you what's missing and how to install it. Then it runs each step in
 order and shows its progress. If a step fails, the build stops and shows that step's log (`work/logs/<step>.log`).
 Fix the problem and run the same command again: it carries on from where it stopped, so the rooms it already
-converted aren't redone. `tools/build.sh --list` lists the steps, and `--from <step>` redoes a step and everything
-after it.
+converted aren't redone. `python3 tools/build.py --list` lists the steps, and `--from <step>` redoes a step and
+everything after it.
 
 What the steps do:
 | Step | What it makes |
@@ -125,6 +130,8 @@ was built from; the `lookups` step makes yours.
 From v1.1 the game comes in two parts: a small program (the CIA, or the `.3dsx`) and one big game data file that goes
 on the SD card. Updates after that only replace the small program and a few changed files.
 1. Copy the game data file to `SD:/3ds/hk3ds/`: `hk3ds_std.romfs` for the standard version, `hk3ds_hd.romfs` for HD.
+   Both versions read their data file (and the saves) from that one folder, so the HD file goes there too, not in a
+   folder of its own. Only a `.3dsx` can be anywhere in `SD:/3ds/`.
 2. Install `hk3ds.cia` (or `hk3ds_hd.cia`) with **FBI**; it replaces an older install, and your saves stay. Or, for
    the standard version, put `hk3ds.3dsx` in `SD:/3ds/hk3ds/` and start it from the Homebrew Launcher instead.
 3. Sound needs `SD:/3ds/dspfirm.cdc` (dump it with DSP1).

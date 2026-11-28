@@ -1,5 +1,5 @@
 # Audit room transitions in romfs: each gate's target, whether the target room/gate exists, and the reverse link.
-import sys, os, glob, json
+import sys, os, glob, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from debug_overlay import load_room
 d = sys.argv[1] if len(sys.argv) > 1 else 'romfs/rooms'
@@ -25,4 +25,4 @@ for o in out:
     if not o[3].startswith('OK') or o[3].startswith('OK_ONEWAY'): print(*o)
 import collections
 print(collections.Counter(o[3].split()[0] for o in out))
-json.dump(out, open('/tmp/gate_audit.json', 'w'))
+json.dump(out, open(os.path.join(tempfile.gettempdir(), 'gate_audit.json'), 'w', newline='\n'))      # (/tmp on Linux)

@@ -3,11 +3,11 @@
 One line per load: base<TAB>json (scene, alt, bool, boolValue, int, intValue, isIntValue, extraBool [[name, value]],
 extraInt [[name, value, otherName, testType]], pbi [id, sceneName] or null, door).
    python additive.py <out file>"""
-import sys, os, json, subprocess
+import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fsm_extract as F
-from hkcommon import EX
-files = [p for p in subprocess.run(['grep', '-rl', 'sceneNameToLoad:', '--include=*.unity', EX], capture_output=True, text=True).stdout.split('\n') if p]
+from hkcommon import EX, files_containing
+files = files_containing(EX, 'sceneNameToLoad:', ('.unity',))
 rows = []
 def s(x): return '' if x is None else str(x)
 for p in sorted(files):
@@ -24,5 +24,5 @@ for p in sorted(files):
                  pbi=[s(pb.get('id')), s(pb.get('sceneName'))] if int(v.get('usePersistentBoolItem') or 0) else None,
                  door=s(v.get('doorTrigger')))
         rows.append(base + '\t' + json.dumps(d, separators=(',', ':')))
-open(sys.argv[1], 'w').write('\n'.join(rows) + '\n')
+open(sys.argv[1], 'w', newline='\n').write('\n'.join(rows) + '\n')
 print(len(rows), 'additive loads'); print('\n'.join(r[:160] for r in rows))

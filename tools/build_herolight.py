@@ -51,5 +51,5 @@ for r in rooms:
     m = re.search(r'heroLightColor: \{r: ([-\d.e]+), g: ([-\d.e]+), b: ([-\d.e]+), a: ([-\d.e]+)\}', t[i:i + 200])
     amb = B.scene_ambient(p) or (1.0, 1.0, 1.0)
     if m: lines.append(f'{r} ' + ' '.join(f'{float(m.group(k)):.3f}' for k in (1, 2, 3, 4)) + ' ' + ' '.join(f'{x:.3f}' for x in amb))
-open(os.path.join(romfs, 'text', 'herolight.txt'), 'w').write('\n'.join(lines) + '\n')
+open(os.path.join(romfs, 'text', 'herolight.txt'), 'w', newline='\n').write('\n'.join(lines) + '\n')
 print('hero light', im.size, 'ppu', ppu, 'world', round(ww, 2), round(wh, 2), len(lines) - 1, 'scenes')
