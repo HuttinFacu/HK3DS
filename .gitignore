@@ -2,6 +2,14 @@
 romfs/
 romfs_hd/
 romfs_*/
+# the game data files (make data: hk3ds_std.romfs, hk3ds_hd.romfs) and the update zips (make_patch.py), which hold
+# converted files too
+*.romfs
+*.zip
+*.pcm
+*.bmp
+# testing files, which are not needed for the game to run
+testing/
 *.3dsx
 *.cia
 *.cia.0*

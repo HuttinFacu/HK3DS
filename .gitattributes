@@ -1,0 +1,6 @@
+# Every text file is checked out with LF, on Windows too. The build writes its tables (tools/data/uoroots/...) with LF,
+# so a CRLF checkout made hundreds of files look changed after each build; bash in WSL or MSYS2 can't run a .sh with
+# CRLF; and the Makefile reads source/version.h with sed. Editors on Windows handle LF.
+* text=auto eol=lf
+# cmd.exe reads batch files as CRLF
+*.bat text eol=crlf
