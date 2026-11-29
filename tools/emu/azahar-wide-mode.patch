@@ -1,17 +1,66 @@
+diff --git a/src/video_core/pica/regs_external.h b/src/video_core/pica/regs_external.h
+index 760f711..f7ae723 100644
+--- a/src/video_core/pica/regs_external.h
++++ b/src/video_core/pica/regs_external.h
+@@ -142,6 +142,22 @@ struct FramebufferConfig {
+ };
+ static_assert(sizeof(FramebufferConfig) == 0x100);
+ 
++/// The New 3DS's 800px wide mode on the top screen. libctru presents a 2D top screen with format bit 6 set and a
++/// stereoscopic one with bit 5 (GPU::SetBufferSwap reads that one too); wide mode sets neither. The LCD's height
++/// register stays at 400 while the framebuffer holds 800 columns, each shown at half width.
++inline bool IsWideMode(const FramebufferConfig& framebuffer) {
++    return (framebuffer.format & 0x70) == 0 && framebuffer.height == 400;
++}
++
++/// The framebuffer as the screen shows it: in wide mode, all 800 columns of the top screen's framebuffer.
++inline FramebufferConfig DisplayedFramebuffer(const FramebufferConfig& framebuffer, u32 fb_id) {
++    FramebufferConfig displayed = framebuffer;
++    if (fb_id == 0 && IsWideMode(framebuffer)) {
++        displayed.height.Assign(800);
++    }
++    return displayed;
++}
++
+ struct DisplayTransferConfig {
+     u32 input_address;
+     u32 output_address;
+diff --git a/src/video_core/renderer_opengl/renderer_opengl.cpp b/src/video_core/renderer_opengl/renderer_opengl.cpp
+index 8244a83..cb62051 100644
+--- a/src/video_core/renderer_opengl/renderer_opengl.cpp
++++ b/src/video_core/renderer_opengl/renderer_opengl.cpp
+@@ -205,7 +205,7 @@ void RendererOpenGL::PrepareRendertarget() {
+     const auto& regs_lcd = pica.regs_lcd;
+     for (u32 i = 0; i < 3; i++) {
+         const u32 fb_id = i == 2 ? 1 : 0;
+-        const auto& framebuffer = framebuffer_config[fb_id];
++        const auto framebuffer = Pica::DisplayedFramebuffer(framebuffer_config[fb_id], fb_id);
+         auto& texture = screen_infos[i].texture;
+ 
+         const auto color_fill = fb_id == 0 ? regs_lcd.color_fill_top : regs_lcd.color_fill_bottom;
 diff --git a/src/video_core/renderer_software/renderer_software.cpp b/src/video_core/renderer_software/renderer_software.cpp
-index 14aabca..bbbce68 100644
+index 14aabca..c48deb2 100644
 --- a/src/video_core/renderer_software/renderer_software.cpp
 +++ b/src/video_core/renderer_software/renderer_software.cpp
-@@ -45,7 +45,11 @@ void RendererSoftware::LoadFBToScreenInfo(int i, const Pica::ColorFill& color_fi
-     const u8* framebuffer_data = memory.GetPhysicalPointer(framebuffer_addr);
+@@ -36,7 +36,7 @@ void RendererSoftware::PrepareRenderTarget() {
  
-     const s32 pixel_stride = framebuffer.stride / bpp;
--    info.height = framebuffer.height;
-+    // New 3DS 800px wide mode: libctru marks the top screen 2D (bit 6) or 3D (bit 5); wide mode sets neither, and
-+    // the framebuffer then holds 800 columns, each shown at half width
-+    const bool wide = fb_id == 0 && (framebuffer.format & 0x70) == 0 && framebuffer.height == 400 &&
-+                      framebuffer_addr != 0;
-+    info.height = wide ? 800u : static_cast<u32>(framebuffer.height);
-     info.width = pixel_stride;
-     info.pixels.resize(info.width * info.height * 4);
+ void RendererSoftware::LoadFBToScreenInfo(int i, const Pica::ColorFill& color_fill) {
+     const u32 fb_id = i == 2 ? 1 : 0;
+-    const auto& framebuffer = pica.regs.framebuffer_config[fb_id];
++    const auto framebuffer = Pica::DisplayedFramebuffer(pica.regs.framebuffer_config[fb_id], fb_id);
+     auto& info = screen_infos[i];
  
+     const PAddr framebuffer_addr =
+diff --git a/src/video_core/renderer_vulkan/renderer_vulkan.cpp b/src/video_core/renderer_vulkan/renderer_vulkan.cpp
+index 219d11c..a06806e 100644
+--- a/src/video_core/renderer_vulkan/renderer_vulkan.cpp
++++ b/src/video_core/renderer_vulkan/renderer_vulkan.cpp
+@@ -166,7 +166,7 @@ void RendererVulkan::PrepareRendertarget() {
+     const auto& regs_lcd = pica.regs_lcd;
+     for (u32 i = 0; i < 3; i++) {
+         const u32 fb_id = i == 2 ? 1 : 0;
+-        const auto& framebuffer = framebuffer_config[fb_id];
++        const auto framebuffer = Pica::DisplayedFramebuffer(framebuffer_config[fb_id], fb_id);
+         auto& texture = screen_infos[i].texture;
+ 
+         const auto color_fill = fb_id == 0 ? regs_lcd.color_fill_top : regs_lcd.color_fill_bottom;

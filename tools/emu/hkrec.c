@@ -1,15 +1,16 @@
-// Minimal headless libretro frontend for testing HK3DS on the Azahar core (software renderer).
-// usage: hkfront <core.so> <game.3dsx> <outdir>
+// Headless libretro frontend for testing HK3DS on the Azahar core (software renderer), Linux or Windows: hkfront plus
+// recording. tools/emu/run_emu.py builds and runs it.
+// usage: hkrec <core (.so / .dll)> <game.3dsx> <outdir>
 // env: HK_SCRIPT "frames:KEYS;..." (KEYS joined with '+': A B X Y L R START SELECT UP DOWN LEFT RIGHT)
 //      HK_SHOTS  "f1,f2,..." frames to save as PPM; HK_EVERY n = also save every n frames
-#include <dlfcn.h>
+//      FFMPEG    the ffmpeg recordings go through (default: ffmpeg on the PATH)
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
+#include "emu_compat.h"
 #include "libretro.h"
 
 static const char *outdir = ".";
@@ -138,7 +139,7 @@ static int16_t input_state_cb(unsigned port, unsigned device, unsigned index, un
     return 0;
 }
 
-#define SYM(name) name##_t name = (name##_t)dlsym(h, #name); if (!name) { fprintf(stderr, "missing %s\n", #name); return 1; }
+#define SYM(name) name##_t name = (name##_t)lib_sym(h, #name); if (!name) { fprintf(stderr, "missing %s\n", #name); return 1; }
 typedef void (*retro_init_t)(void); typedef void (*retro_deinit_t)(void); typedef void (*retro_run_t)(void);
 typedef bool (*retro_load_game_t)(const struct retro_game_info *); typedef void (*retro_unload_game_t)(void);
 typedef void (*retro_set_environment_t)(retro_environment_t); typedef void (*retro_set_video_refresh_t)(retro_video_refresh_t);
@@ -148,7 +149,7 @@ typedef void (*retro_get_system_av_info_t)(struct retro_system_av_info *);
 typedef void (*retro_set_controller_port_device_t)(unsigned, unsigned);
 
 int main(int argc, char **argv) {
-    if (argc < 4) { fprintf(stderr, "usage: hkfront core.so game.3dsx outdir\n"); return 1; }
+    if (argc < 4) { fprintf(stderr, "usage: hkrec core.so|core.dll game.3dsx outdir\n"); return 1; }
     outdir = argv[3]; mkdir(outdir, 0777);
     snprintf(sysdir, sizeof sysdir, "%s/system", getenv("HK_EMUDIR") ? getenv("HK_EMUDIR") : "emu_run");
     snprintf(savedir, sizeof savedir, "%s/saves", getenv("HK_EMUDIR") ? getenv("HK_EMUDIR") : "emu_run");
@@ -161,8 +162,8 @@ int main(int argc, char **argv) {
     if (getenv("HK_SHOTS")) { char *t = strdup(getenv("HK_SHOTS")); for (char *x = strtok(t, ","); x && nshots < 1024; x = strtok(NULL, ",")) shots[nshots++] = atol(x); }
     if (getenv("HK_EVERY")) every = atol(getenv("HK_EVERY"));
 
-    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
-    if (!h) { fprintf(stderr, "dlopen: %s\n", dlerror()); return 1; }
+    void *h = lib_open(argv[1]);
+    if (!h) { fprintf(stderr, "can't load the core %s: %s\n", argv[1], lib_error()); return 1; }
     SYM(retro_set_environment) SYM(retro_set_video_refresh) SYM(retro_set_audio_sample) SYM(retro_set_audio_sample_batch)
     SYM(retro_set_input_poll) SYM(retro_set_input_state) SYM(retro_init) SYM(retro_load_game) SYM(retro_run)
     SYM(retro_get_system_av_info) SYM(retro_set_controller_port_device) SYM(retro_unload_game) SYM(retro_deinit)
@@ -193,8 +194,10 @@ int main(int argc, char **argv) {
         if (recLen && recStart >= 0 && frame - recStart >= recLen) break;
         if (recOn && lastFb) {
             if (!recV) {
-                char cmd[1024]; snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgr0 -s %ux%u -r 60 -i - -c:v libx264 -preset veryfast -crf 10 -pix_fmt yuv444p %s.mp4", lastW, lastH, getenv("HK_REC"));
-                recV = popen(cmd, "w"); fprintf(stderr, "rec %ux%u from frame %ld\n", lastW, lastH, frame);
+                char cmd[1600]; snprintf(cmd, sizeof cmd, "\"%s\" -loglevel error -y -f rawvideo -pix_fmt bgr0 -s %ux%u -r 60 -i - -c:v libx264 -preset veryfast -crf 10 -pix_fmt yuv444p \"%s.mp4\"",
+                                         getenv("FFMPEG") ? getenv("FFMPEG") : "ffmpeg", lastW, lastH, getenv("HK_REC"));
+                recV = pipe_to(cmd); fprintf(stderr, "rec %ux%u from frame %ld\n", lastW, lastH, frame);
+                if (!recV) { fprintf(stderr, "can't start ffmpeg: %s\n", cmd); return 3; }
             }
             for (unsigned y = 0; y < lastH; y++) fwrite((const uint8_t *)lastFb + y * lastPitch, 4, lastW, recV);
         }
@@ -218,7 +221,7 @@ int main(int argc, char **argv) {
         for (int i = 0; i < nshots; i++) if (shots[i] == frame) want = true;
         if (want) { char n[64]; snprintf(n, sizeof n, "e%05ld.ppm", frame); save_ppm(n); }
     }
-    if (recV) pclose(recV);
+    if (recV) pipe_close(recV);
     if (recA) fclose(recA);
     retro_unload_game(); retro_deinit();
     fprintf(stderr, "done %ld frames\n", frame);

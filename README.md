@@ -170,10 +170,20 @@ gcc -O2 -w -Ihost -Isource -D__HOST__ source/*.c host/host.c -lm -lpthread -o ho
 HK_SCRIPT="150:;1:A;40:;1:A;200:RIGHT" HK_SHOTS="300" ./host/hk3ds_host     # -> shots/f00300.png
 HK_START="Crossroads_10 -1 -1" ./host/hk3ds_host                             # start a new game in any room
 ```
-`tools/regress.sh` runs the regression scenes. `tools/emu/` has a libretro front end (`hkrec.c`) that runs the real
-`.3dsx` in the Azahar core with scripted input and records video and sound (`HK_REC_LEN` starts when a room fades in).
-Azahar's software renderer shows only half of the New 3DS's 800-pixel wide mode; `tools/emu/azahar-wide-mode.patch`
-fixes that for HD recordings.
+`tools/regress.sh` runs the regression scenes.
+
+`tools/emu/run_emu.py` runs the real `.3dsx` in Azahar's libretro core, with no window, on Linux or Windows: the same
+scripted input, screenshots, the game's log, and video with sound:
+```
+python3 tools/emu/run_emu.py shots/kp --script "350:;1:A;60:;1:A;2400:;300:RIGHT" --every 300
+python3 tools/emu/run_emu.py shots/kp_hd --hd --res 2 --script "350:;1:A;60:;1:A;2400:;600:RIGHT" --rec --rec-from 400 --rec-len 240
+```
+(`--rec-len` records from when the room fades in; `--start "Room x y"` starts a new game in any room; `--help` lists
+the rest.) It builds its front end (`tools/emu/hkrec.c`) the first time, with Visual Studio's compiler on Windows. The
+core is Azahar built with `-DENABLE_LIBRETRO=ON`, found in `../azahar/build-libretro` (or set `AZAHAR_CORE`).
+Azahar shows only the left half of the New 3DS's 800-pixel wide mode (the HD version's top screen), with any renderer;
+`tools/emu/azahar-wide-mode.patch` (made on Azahar 2127.0.1) shows all of it in the software, OpenGL and Vulkan
+renderers.
 
 ## Layout
 ```
