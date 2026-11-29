@@ -95,8 +95,9 @@ int main(int argc, char **argv) {
       g_lowmem = envGetLinearHeapSize() < (56u << 20);
       hk_log("%s 3DS, %s memory", n3ds ? "New" : "Old", g_lowmem ? "low" : "full"); }
 #endif
-    audio_init();
-    hk_log("audio ok");
+    // (the log said "audio ok" even when ndspInit failed: a silent game with nothing in the log to say why)
+    if (audio_init()) hk_log("audio ok");
+    else hk_log("audio: OFF, ndspInit failed (SD:/3ds/dspfirm.cdc missing? Rosalina: Miscellaneous options > Dump DSP firmware)");
     if (!assets_load()) {
         consoleInit(GFX_BOTTOM, NULL);
         printf("HK3DS: missing data in romfs.\nPress START to exit.\n");
